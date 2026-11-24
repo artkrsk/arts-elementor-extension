@@ -18,7 +18,6 @@
     "arts/elementor-stubs": "^4.2",
     "brain/monkey": "^2.6",
     "dealerdirect/phpcodesniffer-composer-installer": "^1.0",
-    "ergebnis/composer-normalize": "^2.48",
     "php-stubs/acf-pro-stubs": "^6.5",
     "php-stubs/woocommerce-stubs": "^10.5",
     "phpstan/phpstan": "^2.0",
@@ -36,8 +35,7 @@
   "config": {
     "allow-plugins": {
       "composer/installers": true,
-      "dealerdirect/phpcodesniffer-composer-installer": true,
-      "ergebnis/composer-normalize": true
+      "dealerdirect/phpcodesniffer-composer-installer": true
     },
     "optimize-autoloader": true,
     "sort-packages": true
@@ -48,7 +46,6 @@
       "@phpstan"
     ],
     "fix": "@phpcbf",
-    "normalize": "composer-normalize",
     "phpcbf": "phpcbf --standard=phpcs.xml",
     "phpcs": "phpcs --standard=phpcs.xml",
     "phpstan": "phpstan analyse --memory-limit=1G",
