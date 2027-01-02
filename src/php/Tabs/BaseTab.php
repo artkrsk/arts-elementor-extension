@@ -36,6 +36,49 @@ abstract class BaseTab extends Tab_Base {
 	const EDITOR_CHANGE_CALLBACK_CONTROLS = array();
 
 	/**
+	 * @param \Elementor\Controls_Stack $element_parent
+	 */
+	public function __construct( $element_parent ) {
+		parent::__construct( $element_parent );
+
+		add_action( 'elementor/editor/after_enqueue_scripts', array( self::class, 'enqueue_save_reload_script' ) );
+	}
+
+	/**
+	 * The click listener behind add_refresh_notice(), in the editor's outer document.
+	 *
+	 * It ships from this class and not from the Editor manager: vendored copies of the
+	 * package mix on one site, and the copy that prints the link has to be the one that
+	 * brings its listener.
+	 *
+	 * @return void
+	 */
+	public static function enqueue_save_reload_script() {
+		$handle = 'arts-elementor-extension-editor-save-reload';
+
+		// A second copy of the package finds the handle taken, so one click saves once.
+		if ( wp_register_script( $handle, false, array( 'elementor-editor' ), false, true ) ) {
+			wp_add_inline_script(
+				$handle,
+				"document.addEventListener( 'click', function ( event ) {
+	var link = event.target && event.target.closest ? event.target.closest( '[data-arts-elementor-extension-save-reload]' ) : null;
+
+	if ( ! link || ! window.\$e ) {
+		return;
+	}
+
+	event.preventDefault();
+	window.\$e.run( 'document/save/default' ).then( function () {
+		window.\$e.run( 'preview/reload' );
+	} );
+} );"
+			);
+		}
+
+		wp_enqueue_script( $handle );
+	}
+
+	/**
 	 * @return string
 	 */
 	public function get_id() {
@@ -273,8 +316,13 @@ abstract class BaseTab extends Tab_Base {
 	}
 
 	/**
-	 * Adds a RAW_HTML notice with a "Save and Reload" link that triggers
-	 * `document/save/default` and then `preview/reload` from the editor.
+	 * Adds a RAW_HTML notice with a "Save and Reload" link. The link carries no
+	 * script: enqueue_save_reload_script() hears its click and runs
+	 * `document/save/default`, then `preview/reload`.
+	 *
+	 * The signature is frozen: products override this method with no parameters
+	 * and no return type, and a changed one here is a fatal error in their
+	 * installed builds.
 	 *
 	 * @return void
 	 */
@@ -284,7 +332,7 @@ abstract class BaseTab extends Tab_Base {
 			array(
 				'type'            => Controls_Manager::RAW_HTML,
 				'raw'             => sprintf(
-					'%1$s <a href="javascript: $e.run( \'document/save/default\' ).then(() => { $e.run( \'preview/reload\' ) });">%2$s</a>',
+					'%1$s <a href="#" data-arts-elementor-extension-save-reload>%2$s</a>',
 					esc_html__( 'To preview changes please click', 'arts-elementor-extension' ),
 					esc_html__( 'Save and Reload', 'arts-elementor-extension' )
 				),
