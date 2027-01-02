@@ -70,6 +70,12 @@ can persist control values to WordPress options.
     editor (Tabs auto-appends each tab's `EDITOR_CHANGE_CALLBACK_CONTROLS`).
 - `BaseTab`: a control declared with `save_db => 'option'` and a type in `SYNC_CONTROL_TYPES` is
   copied to a WP option on the publish-transition save (`before_save`).
+- `BaseTab::add_refresh_notice()` prints a notice with a "Save and Reload" link. The link carries
+  only `data-arts-elementor-extension-save-reload`, never a `javascript:` URL (ThemeForest's review
+  rejects those, artkrsk/velum#762): `BaseTab`'s constructor hooks
+  `enqueue_save_reload_script()` on `elementor/editor/after_enqueue_scripts`, which adds an inline
+  click listener on a handle without a file. Any panel markup carrying the attribute gets the same
+  save and reload.
 
 ## Hook & event catalog
 
@@ -84,7 +90,11 @@ The frontend widget handler dispatches `arts/elementor-base-widget/widget/{init,
 ## Frozen identifiers
 
 - Text domain: `arts-elementor-extension`.
-- Script handles: `arts-elementor-extension-editor-live-settings`, `arts-elementor-extension-widget-handler`.
+- Script handles: `arts-elementor-extension-editor-live-settings`, `arts-elementor-extension-widget-handler`,
+  `arts-elementor-extension-editor-save-reload` (inline only).
+- Editor link attribute: `data-arts-elementor-extension-save-reload`.
+- `BaseTab::add_refresh_notice()`'s signature, no parameters and no return type: products override
+  it that way, and a changed signature here is a PHP fatal in their installed builds.
 - Localized editor global: `artsElementorExtensionEditorLiveSettings`; frontend handler class:
   `window.ArtsWidgetComponentHandler`. Its document events, consumed by `@arts/plugin-elementor-editor`:
   `arts/elementor-base-widget/widget/init`, `…/widget/destroy`, and `…/widget/change` (a style-only
@@ -102,6 +112,11 @@ The frontend widget handler dispatches `arts/elementor-base-widget/widget/{init,
   `class_exists()` checks before `require`, the `$GLOBALS['__arts_elementor_widget_handlers']` ledger,
   and the `$wp_scripts->registered[…]->extra['after']` inspection before `wp_add_inline_script`. Don't
   "simplify" these away.
+- **The copy that prints markup brings its script.** Each class is taken from whichever copy's
+  autoloader wins when it is first asked for, so `BaseTab` can come from a newer copy than `Plugin`
+  and `Managers\Editor`. That is why the Save and Reload listener is enqueued by `BaseTab` itself: in
+  the Editor manager, a new `BaseTab` beside an older manager would print a dead link.
+  `wp_register_script()` returns false for the second copy, so one click saves once.
 - The live-settings JS is bundled into `src/php/libraries/arts-elementor-extension` and enqueued by
   PHP — edit `src/ts/` and rebuild, never the bundle.
 - `Utilities::is_elementor_editor_active()` / `is_elementor_feature_active()` are `arts/utilities`
